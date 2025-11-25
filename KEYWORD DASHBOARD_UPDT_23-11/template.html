@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEO Comparison Tool</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg-body: #f8fafc;
+            --bg-sidebar: #1e293b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-body);
+            color: #334155;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            height: 100vh;
+            transition: grid-template-columns 0.3s ease;
+        }
+
+        .dashboard.collapsed {
+            grid-template-columns: 60px 1fr;
+        }
+
+        .sidebar {
+            background: var(--bg-sidebar);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .brand {
+            opacity: 0;
+            height: 0;
+            padding: 0;
+            border: none;
+        }
+
+        .sidebar.collapsed .nav-item span {
+            opacity: 0;
+            width: 0;
+        }
+
+        .sidebar.collapsed .nav-item {
+            justify-content: center;
+            padding: 12px 0;
+            width: 100%;
+        }
+
+        .sidebar.collapsed .nav-item i {
+            font-size: 1.2rem;
+            padding: 8px;
+        }
+
+        .brand {
+            padding: 20px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border-bottom: 1px solid #334155;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            color: #94a3b8;
+            display: flex;
+            gap: 10px;
+            transition: all 0.2s;
+            white-space: nowrap;
+            align-items: center;
+            position: relative;
+            user-select: none;
+        }
+
+        .nav-item:hover {
+            background: #2d3748;
+            color: white;
+        }
+
+        .nav-item span {
+            transition: opacity 0.3s ease, width 0.3s ease;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .nav-item i {
+            pointer-events: none;
+        }
+
+        .nav-item.active {
+            background: #334155;
+            color: white;
+            border-left: 4px solid var(--primary);
+        }
+
+        .sidebar.collapsed .nav-item.active {
+            border-left: none;
+            border-bottom: 3px solid var(--primary);
+        }
+
+        .main {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 15px 30px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .content {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 15px;
+        }
+
+        #view-database .card {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 140px);
+        }
+
+        /* Drop Zone */
+        .drop-zone {
+            padding: 15px;
+            text-align: center;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            margin: 15px;
+            background: #f8fafc;
+            cursor: pointer;
+        }
+
+        .drop-zone:hover {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin: 12px 15px;
+        }
+
+        .stat-box {
+            background: white;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .stat-val {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .stat-lbl {
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        .s-blue .stat-val {
+            color: #2563eb;
+        }
+
+        .s-amber .stat-val {
+            color: #d97706;
+        }
+
+        .s-green .stat-val {
+            color: #16a34a;
+        }
+
+        .s-red .stat-val {
+            color: #dc2626;
+        }
+
+        /* Controls */
+        .controls-row {
+            padding: 0 15px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+        }
+
+        .tab-btn {
+            padding: 6px 12px;
+            border: 1px solid #e2e8f0;
+            background: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .tab-btn:hover {
+            background: #f1f5f9;
+        }
+
+        .tab-btn.active {
+            background: #334155;
+            color: white;
+            border-color: #334155;
+        }
+
+        .type-filter-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .custom-select {
+            padding: 6px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            outline: none;
+            min-width: 150px;
+            background-color: white;
+        }
+
+        .search-input {
+            padding: 6px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            outline: none;
+            width: 200px;
+        }
+
+        /* Pagination Controls */
+        .pagination-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            border-top: 1px solid #f1f5f9;
+            background: #f8fafc;
+        }
+
+        .pagination-info {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .page-size-select {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+
+        .page-nav {
+            display: flex;
+            gap: 5px;
+        }
+
+        .page-btn {
+            padding: 5px 10px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: 0.2s;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: #f1f5f9;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .page-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Table */
+        .table-wrap {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 400px;
+            max-height: calc(100vh - 320px);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th,
+        td {
+            padding: 8px 15px;
+            text-align: left;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        th {
+            background: #f8fafc;
+            position: sticky;
+            top: 0;
+            font-weight: 600;
+            color: #475569;
+            z-index: 10;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge-type {
+            background: #f3f4f6;
+            color: #4b5563;
+            border: 1px solid #e5e7eb;
+        }
+
+        .bg-green {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .bg-blue {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .bg-amber {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .bg-red {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn-sec {
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .view-section {
+            display: none;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+        }
+
+        .toggle-drawer {
+            background: transparent;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.2s;
+            border-radius: 4px;
+        }
+
+        .toggle-drawer:hover {
+            color: #334155;
+            background: #f1f5f9;
+        }
+
+        /* Source Selection Styles */
+        .source-option {
+            cursor: pointer;
+        }
+
+        .source-card {
+            padding: 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: white;
+            position: relative;
+        }
+
+        .source-card:hover {
+            border-color: var(--primary);
+            background: #f8fafc;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.15);
+        }
+
+        .source-card:active {
+            transform: translateY(-2px);
+        }
+
+        .source-card p {
+            color: #334155;
+            transition: color 0.2s;
+        }
+
+        .source-card:hover p {
+            color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="dashboard" id="dashboard">
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">SEO Tool Pro</div>
+            <div class="nav-item active" onclick="showView('merge', this)">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>&nbsp; Merge Files</span>
+            </div>
+            <div class="nav-item" onclick="showView('processor', this)">
+                <i class="fa-solid fa-filter"></i>
+                <span>&nbsp; Compare Tool</span>
+            </div>
+            <div class="nav-item" onclick="showView('database', this)">
+                <i class="fa-solid fa-database"></i>
+                <span>&nbsp; Database</span>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="header">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <button class="toggle-drawer" onclick="toggleDrawer()" title="Toggle Sidebar">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <h3 style="margin: 0;">Keyword Comparison</h3>
+                </div>
+                <button class="btn-sec" onclick="location.reload()"><i class="fa-solid fa-rotate-right"></i>
+                    Refresh</button>
+            </div>
+
+            <div class="content">
+                <!-- MERGE FILES VIEW -->
+                <div id="view-merge" class="view-section active">
+                    <!-- Upload Section (Direct Upload) -->
+                    <div class="card" id="uploadSection">
+                        <div
+                            style="padding: 12px 15px; border-bottom: 1px solid #f1f5f9;">
+                            <h4 style="margin: 0; font-size: 1rem;">Upload Keyword Files (Auto-detect Source)</h4>
+                            <p style="margin: 5px 0 0 0; font-size: 0.8rem; color: #64748b;">
+                                Upload CSV files from any source - Ai Studio, Semrush, Ahref, or Google Scrapper
+                            </p>
+                        </div>
+
+                        <div class="drop-zone" id="mergeDropZone">
+                            <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2rem; color: #94a3b8;"></i>
+                            <p style="margin: 10px 0 0 0; font-weight: 500; font-size: 1rem;">Upload Multiple CSV Files
+                            </p>
+                            <p style="margin: 5px 0 0 0; font-size: 0.85rem; color: #64748b;">
+                                Source will be auto-detected from filename or file structure
+                            </p>
+                            <input type="file" id="mergeFileInput" hidden accept=".csv" multiple>
+                        </div>
+                    </div>
+
+                    <div class="card hidden" id="mergeResultsCard">
+                        <div
+                            style="padding: 12px 15px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <button class="btn-sec" onclick="backToUpload()"
+                                    style="padding: 6px 12px; font-size: 0.85rem;">
+                                    <i class="fa-solid fa-arrow-left"></i> Back
+                                </button>
+                                <h4 style="margin: 0; font-size: 1rem;">Merged Results</h4>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn" onclick="downloadMergedCSV()"
+                                    style="padding: 6px 12px; font-size: 0.85rem;">
+                                    <i class="fa-solid fa-download"></i> Download CSV
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="stats-grid">
+                            <div class="stat-box s-blue">
+                                <div class="stat-val" id="mergeValTotal">0</div>
+                                <div class="stat-lbl">Total Found</div>
+                            </div>
+                            <div class="stat-box s-green">
+                                <div class="stat-val" id="mergeValUnique">0</div>
+                                <div class="stat-lbl">Unique Keywords</div>
+                            </div>
+                            <div class="stat-box s-red">
+                                <div class="stat-val" id="mergeValDuplicates">0</div>
+                                <div class="stat-lbl">Duplicates Removed</div>
+                            </div>
+                            <div class="stat-box s-amber">
+                                <div class="stat-val" id="mergeValFiles">0</div>
+                                <div class="stat-lbl">Files Processed</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-val" id="mergeValSources">0</div>
+                                <div class="stat-lbl">Sources</div>
+                            </div>
+                        </div>
+
+                        <!-- Source Filter Tabs -->
+                        <div class="controls-row">
+                            <div class="filter-tabs" id="sourceFilterTabs">
+                                <button class="tab-btn active" onclick="setSourceFilter('All', this)">All Sources</button>
+                            </div>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th width="5%">#</th>
+                                        <th width="12%">Source</th>
+                                        <th width="12%">Language</th>
+                                        <th width="12%">Country</th>
+                                        <th width="59%">Keyword</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="mergeResBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PROCESSOR VIEW -->
+                <div id="view-processor" class="view-section">
+                    <div class="card">
+                        <div class="drop-zone" id="dropZone">
+                            <i class="fa-solid fa-cloud-arrow-up" style="font-size: 1.5rem; color: #94a3b8;"></i>
+                            <p style="margin: 6px 0 0 0; font-weight: 500; font-size: 0.9rem;">Upload CSV Files</p>
+                            <p style="margin: 3px 0 0 0; font-size: 0.75rem; color: #64748b;">CSV only for ultra-fast
+                                processing</p>
+                            <input type="file" id="fileInput" hidden accept=".csv" multiple>
+                        </div>
+                    </div>
+
+                    <div class="card hidden" id="resultsCard">
+                        <div
+                            style="padding: 12px 15px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center;">
+                            <h4 style="margin: 0; font-size: 1rem;">Analysis Results</h4>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn-sec" onclick="downloadCSV()"
+                                    style="padding: 6px 12px; font-size: 0.85rem;"><i class="fa-solid fa-download"></i>
+                                    Unique CSV</button>
+                                <button class="btn" onclick="saveToDB()"
+                                    style="padding: 6px 12px; font-size: 0.85rem;"><i class="fa-solid fa-save"></i> Save
+                                    Unique</button>
+                            </div>
+                        </div>
+
+                        <div class="stats-grid">
+                            <div class="stat-box">
+                                <div class="stat-val" id="valTotal">0</div>
+                                <div class="stat-lbl">Total</div>
+                            </div>
+                            <div class="stat-box s-red">
+                                <div class="stat-val" id="valFileDupe">0</div>
+                                <div class="stat-lbl">File Duplicates</div>
+                            </div>
+                            <div class="stat-box s-blue">
+                                <div class="stat-val" id="valPub">0</div>
+                                <div class="stat-lbl">Published</div>
+                            </div>
+                            <div class="stat-box s-amber">
+                                <div class="stat-val" id="valCom">0</div>
+                                <div class="stat-lbl">Combined</div>
+                            </div>
+                            <div class="stat-box s-green">
+                                <div class="stat-val" id="valUnique">0</div>
+                                <div class="stat-lbl">Unique</div>
+                            </div>
+                        </div>
+
+                        <div class="controls-row">
+                            <div class="filter-tabs" id="procTabs">
+                                <button class="tab-btn active" onclick="setProcFilter('Unique', this)">Show
+                                    Unique</button>
+                                <button class="tab-btn" onclick="setProcFilter('Published', this)">Published</button>
+                                <button class="tab-btn" onclick="setProcFilter('Combined', this)">Combined</button>
+                                <button class="tab-btn" onclick="setProcFilter('Internal', this)">File Dupes</button>
+                                <button class="tab-btn" onclick="setProcFilter('All', this)">Show All</button>
+                            </div>
+                            <div class="type-filter-group">
+                                <label style="font-size: 0.85rem;">Type:</label>
+                                <select id="procTypeFilter" class="custom-select" onchange="applyProcFilters()">
+                                    <option value="All">All Types</option>
+                                </select>
+                                <label style="font-size: 0.85rem; margin-left: 10px;">Volume:</label>
+                                <select id="procVolumeFilter" class="custom-select" onchange="applyProcFilters()">
+                                    <option value="All">All Volumes</option>
+                                    <option value="10K – 100K">10K – 100K</option>
+                                    <option value="100K – 1M">100K – 1M</option>
+                                    <option value="1M – 10M">1M – 10M</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th width="5%">#</th>
+                                        <th width="15%">Type</th>
+                                        <th width="40%">Keyword</th>
+                                        <th width="15%">Volume</th>
+                                        <th width="25%"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="resBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DATABASE VIEW -->
+                <div id="view-database" class="view-section">
+                    <div class="card">
+                        <div
+                            style="padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9;">
+                            <h4 style="margin: 0; font-size: 1rem;">System Database</h4>
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                <span id="dbCount" style="font-size: 0.8rem; color: #64748b;">Loading...</span>
+                                <button class="btn" onclick="downloadDatabaseCSV()"
+                                    style="padding: 6px 12px; font-size: 0.85rem;">
+                                    <i class="fa-solid fa-download"></i> Download
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- DB FILTERS -->
+                        <div class="controls-row">
+                            <div class="filter-tabs" id="dbTabs">
+                                <button class="tab-btn active" onclick="setDBFilter('All', this)">All</button>
+                                <button class="tab-btn" onclick="setDBFilter('Published', this)">Published</button>
+                                <button class="tab-btn" onclick="setDBFilter('Combined', this)">Combined</button>
+                                <button class="tab-btn" onclick="setDBFilter('Draft', this)">New Saves</button>
+                            </div>
+
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                <input type="text" id="dbSearch" placeholder="Search keyword..." class="search-input"
+                                    onkeyup="if(event.key === 'Enter') loadDB()">
+
+                                <select id="dbTypeFilter" class="custom-select" onchange="loadDB()">
+                                    <option value="All">All Types</option>
+                                    <!-- Types loaded from DB -->
+                                </select>
+
+                                <select id="dbVolumeFilter" class="custom-select" onchange="loadDB()">
+                                    <option value="All">All Volumes</option>
+                                    <option value="10K – 100K">10K – 100K</option>
+                                    <option value="100K – 1M">100K – 1M</option>
+                                    <option value="1M – 10M">1M – 10M</option>
+                                </select>
+
+                                <button class="btn" onclick="loadDB()"><i
+                                        class="fa-solid fa-magnifying-glass"></i></button>
+                            </div>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th width="5%">#</th>
+                                        <th width="15%">Type</th>
+                                        <th width="40%">Keyword</th>
+                                        <th width="15%">Volume</th>
+                                        <th width="25%">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dbBody"></tbody>
+                            </table>
+                        </div>
+
+                        <!-- PAGINATION BAR -->
+                        <div class="pagination-bar">
+                            <div class="pagination-info" id="pageInfo">
+                                Showing 0 - 0 of 0
+                            </div>
+                            <div class="pagination-controls">
+                                <div class="page-size-select">
+                                    <label>Show:</label>
+                                    <select id="pageSizeSelect" class="custom-select" style="min-width: 80px;"
+                                        onchange="changePageSize()">
+                                        <option value="50">50</option>
+                                        <option value="100" selected>100</option>
+                                        <option value="500">500</option>
+                                    </select>
+                                </div>
+                                <div class="page-nav">
+                                    <button class="page-btn" onclick="goToPage(1)" id="btnFirst">
+                                        <i class="fa-solid fa-angles-left"></i>
+                                    </button>
+                                    <button class="page-btn" onclick="goToPage(currentPage - 1)" id="btnPrev">
+                                        <i class="fa-solid fa-angle-left"></i>
+                                    </button>
+                                    <span style="padding: 0 10px; font-size: 0.85rem; color: #64748b;">
+                                        Page <span id="currentPageNum">1</span> of <span id="totalPagesNum">1</span>
+                                    </span>
+                                    <button class="page-btn" onclick="goToPage(currentPage + 1)" id="btnNext">
+                                        <i class="fa-solid fa-angle-right"></i>
+                                    </button>
+                                    <button class="page-btn" onclick="goToPage(totalPages)" id="btnLast">
+                                        <i class="fa-solid fa-angles-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- PROCESSOR VARIABLES ---
+        let fullData = [];
+        let procStatusFilter = 'Unique';
+
+        // --- DATABASE PAGINATION VARIABLES ---
+        let currentDbStatus = 'All';
+        let currentPage = 1;
+        let totalPages = 1;
+        let perPage = 100;
+        let totalRecords = 0;
+
+        // --- DRAWER TOGGLE ---
+        function toggleDrawer() {
+            const dashboard = document.getElementById('dashboard');
+            const sidebar = document.getElementById('sidebar');
+            dashboard.classList.toggle('collapsed');
+            sidebar.classList.toggle('collapsed');
+
+            // Save state to localStorage
+            const isCollapsed = dashboard.classList.contains('collapsed');
+            localStorage.setItem('sidebarCollapsed', isCollapsed);
+        }
+
+        // Restore sidebar state on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            if (isCollapsed) {
+                document.getElementById('dashboard').classList.add('collapsed');
+                document.getElementById('sidebar').classList.add('collapsed');
+            }
+        });
+
+        // --- GLOBAL SETUP ---
+        function showView(id, el) {
+            document.querySelectorAll('.view-section').forEach(d => d.classList.remove('active'));
+            document.getElementById('view-' + id).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(d => d.classList.remove('active'));
+            el.classList.add('active');
+            if (id === 'database') {
+                loadDBTypes();
+                loadDB();
+            }
+        }
+
+        // ==========================================
+        //  COMPARE TOOL LOGIC
+        // ==========================================
+        const dz = document.getElementById('dropZone');
+        const fi = document.getElementById('fileInput');
+        dz.onclick = () => fi.click();
+        dz.ondragover = e => { e.preventDefault(); dz.style.borderColor = '#2563eb'; };
+        dz.ondragleave = () => dz.style.borderColor = '#cbd5e1';
+        dz.ondrop = e => { e.preventDefault(); process(e.dataTransfer.files); };
+        fi.onchange = e => process(e.target.files);
+
+        async function process(files) {
+            if (!files || files.length === 0) return;
+            document.getElementById('resultsCard').classList.add('hidden');
+
+            const fd = new FormData();
+            for (let i = 0; i < files.length; i++) fd.append('files', files[i]);
+
+            try {
+                const res = await fetch('/process', { method: 'POST', body: fd });
+                const json = await res.json();
+                fullData = json.data || [];
+                const s = json.stats;
+
+                document.getElementById('valTotal').innerText = s.total;
+                document.getElementById('valFileDupe').innerText = s.file_dupe;
+                document.getElementById('valPub').innerText = s.published_match;
+                document.getElementById('valCom').innerText = s.combined_match;
+                document.getElementById('valUnique').innerText = s.unique;
+
+                // Setup Processor Filters
+                const typeSel = document.getElementById('procTypeFilter');
+                typeSel.innerHTML = '<option value="All">All Types</option>';
+                const types = [...new Set(fullData.map(d => d.type))].filter(t => t);
+                types.sort().forEach(t => typeSel.innerHTML += `<option value="${t}">${t}</option>`);
+
+                // Reset Defaults
+                procStatusFilter = 'Unique';
+                document.querySelectorAll('#procTabs .tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelector('#procTabs .tab-btn').classList.add('active'); // First button
+                typeSel.value = 'All';
+                document.getElementById('procVolumeFilter').value = 'All';
+
+                applyProcFilters();
+                document.getElementById('resultsCard').classList.remove('hidden');
+            } catch (e) { alert("Error: " + e); }
+        }
+
+        function setProcFilter(status, el) {
+            procStatusFilter = status;
+            document.querySelectorAll('#procTabs .tab-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            applyProcFilters();
+        }
+
+        function applyProcFilters() {
+            const typeVal = document.getElementById('procTypeFilter').value;
+            const volumeVal = document.getElementById('procVolumeFilter').value;
+            const filtered = fullData.filter(d => {
+                let sMatch = false;
+                if (procStatusFilter === 'Unique') sMatch = d.status === 'Unique';
+                else if (procStatusFilter === 'Published') sMatch = d.origin.includes('Published');
+                else if (procStatusFilter === 'Combined') sMatch = d.origin.includes('Combined');
+                else if (procStatusFilter === 'Internal') sMatch = d.status.includes('Internal');
+                else sMatch = true;
+
+                let tMatch = (typeVal === 'All') || (d.type == typeVal);
+                let vMatch = (volumeVal === 'All') || (d.volume == volumeVal);
+                return sMatch && tMatch && vMatch;
+            });
+            renderProcTable(filtered);
+        }
+
+        function renderProcTable(data) {
+            const tb = document.getElementById('resBody');
+            tb.innerHTML = '';
+            if (!data.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;">No matches</td></tr>'; return; }
+
+            data.forEach((r, index) => {
+                let c = 'bg-green';
+                if (r.origin.includes('Published')) c = 'bg-blue';
+                if (r.origin.includes('Combined')) c = 'bg-amber';
+                if (r.status.includes('Internal')) c = 'bg-red';
+                tb.innerHTML += `<tr><td style="color:#94a3b8;">${index + 1}</td><td><span class="badge badge-type">${r.type || '-'}</span></td><td>${r.keyword}</td><td>${r.volume || '-'}</td><td><span class="badge ${c}">${r.status}</span></td></tr>`;
+            });
+        }
+
+        async function saveToDB() {
+            const u = fullData.filter(d => d.status === 'Unique');
+            if (!u.length) return alert("No unique keywords!");
+            await fetch('/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keywords: u }) });
+            alert("Saved!");
+        }
+
+        function downloadCSV() {
+            const u = fullData.filter(d => d.status === 'Unique');
+            if (!u.length) return alert("No data!");
+            let csv = "Type,Keyword,Volume\n" + u.map(d => `${d.type || ''},${d.keyword},${d.volume || ''}`).join("\n");
+            const a = document.createElement('a');
+            a.href = 'data:text/csv;charset=utf-8,' + encodeURI(csv);
+            a.download = 'Unique_Keywords.csv';
+            a.click();
+        }
+
+        async function downloadDatabaseCSV() {
+            try {
+                const type = document.getElementById('dbTypeFilter').value;
+                const volume = document.getElementById('dbVolumeFilter').value;
+                const search = document.getElementById('dbSearch').value;
+
+                // Fetch all data (no pagination for download)
+                const params = new URLSearchParams({
+                    status: currentDbStatus,
+                    type: type,
+                    volume: volume,
+                    search: search,
+                    page: 1,
+                    per_page: 999999 // Get all records
+                });
+
+                const res = await fetch(`/get_db?${params.toString()}`);
+
+                if (!res.ok) {
+                    throw new Error(`HTTP error! status: ${res.status}`);
+                }
+
+                const response = await res.json();
+
+                if (response.error) {
+                    throw new Error(response.error);
+                }
+
+                const data = response.data || [];
+
+                if (!data.length) {
+                    alert("No data to download!");
+                    return;
+                }
+
+                // Generate CSV
+                let csv = "Type,Keyword,Volume,Status\n";
+                csv += data.map(d => {
+                    const type = (d.type || '').replace(/,/g, ' ');
+                    const keyword = (d.keyword || '').replace(/,/g, ' ');
+                    const volume = d.volume || '';
+                    const status = d.status || '';
+                    return `${type},${keyword},${volume},${status}`;
+                }).join("\n");
+
+                // Create download
+                const a = document.createElement('a');
+                a.href = 'data:text/csv;charset=utf-8,' + encodeURI(csv);
+
+                // Generate filename based on filter
+                let filename = 'Keywords_';
+                if (currentDbStatus === 'All') filename += 'All';
+                else if (currentDbStatus === 'Published') filename += 'Published';
+                else if (currentDbStatus === 'Combined') filename += 'Combined';
+                else if (currentDbStatus === 'Draft') filename += 'NewSaves';
+
+                if (type !== 'All') filename += `_${type}`;
+                if (volume !== 'All') filename += `_${volume.replace(/\s/g, '')}`;
+                if (search) filename += `_Search`;
+
+                filename += '.csv';
+
+                a.download = filename;
+                a.click();
+
+                alert(`Downloaded ${data.length} keywords!`);
+            } catch (e) {
+                console.error('Download error:', e);
+                alert("Error downloading data: " + e.message);
+            }
+        }
+
+        // ==========================================
+        //  DATABASE VIEW LOGIC
+        // ==========================================
+        async function loadDBTypes() {
+            try {
+                const res = await fetch('/get_db_types');
+                const types = await res.json();
+                const sel = document.getElementById('dbTypeFilter');
+                const currentVal = sel.value;
+                sel.innerHTML = '<option value="All">All Types</option>';
+                types.forEach(t => {
+                    if (t) sel.innerHTML += `<option value="${t}">${t}</option>`;
+                });
+                sel.value = currentVal;
+            } catch (e) {
+                console.error('Error loading types:', e);
+            }
+        }
+
+        function setDBFilter(status, el) {
+            currentDbStatus = status;
+            currentPage = 1; // Reset to page 1 when changing filter
+            document.querySelectorAll('#dbTabs .tab-btn').forEach(b => b.classList.remove('active'));
+            if (el) el.classList.add('active');
+            loadDB();
+        }
+
+        async function loadDB() {
+            const type = document.getElementById('dbTypeFilter').value;
+            const volume = document.getElementById('dbVolumeFilter').value;
+            const search = document.getElementById('dbSearch').value;
+            const tb = document.getElementById('dbBody');
+
+            tb.innerHTML = '<tr><td colspan="5" class="loading"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</td></tr>';
+
+            try {
+                const params = new URLSearchParams({
+                    status: currentDbStatus,
+                    type: type,
+                    volume: volume,
+                    search: search,
+                    page: currentPage,
+                    per_page: perPage
+                });
+
+                const res = await fetch(`/get_db?${params.toString()}`);
+
+                if (!res.ok) {
+                    throw new Error(`HTTP error! status: ${res.status}`);
+                }
+
+                const response = await res.json();
+
+                if (response.error) {
+                    throw new Error(response.error);
+                }
+
+                const data = response.data || [];
+                totalRecords = response.total || 0;
+                totalPages = response.total_pages || 1;
+                currentPage = response.page || 1;
+
+                // Update pagination info
+                updatePaginationUI();
+
+                tb.innerHTML = '';
+
+                if (!data.length) {
+                    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:#94a3b8">No records found.</td></tr>';
+                    return;
+                }
+
+                data.forEach((r, index) => {
+                    let c = 'bg-green'; // Draft/Default
+                    if (r.status === 'Published') c = 'bg-blue';
+                    else if (r.status === 'Combined') c = 'bg-amber';
+
+                    const rowNum = (currentPage - 1) * perPage + index + 1;
+
+                    tb.innerHTML += `<tr>
+                        <td style="color:#94a3b8;">${rowNum}</td>
+                        <td><span class="badge badge-type">${r.type || '-'}</span></td>
+                        <td>${r.keyword}</td>
+                        <td style="color:#64748b;">${r.volume || '-'}</td>
+                        <td><span class="badge ${c}">${r.status}</span></td>
+                    </tr>`;
+                });
+            } catch (e) {
+                console.error('Database load error:', e);
+                tb.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#dc2626;padding:20px;">Error: ${e.message}</td></tr>`;
+                document.getElementById('dbCount').innerText = 'Error loading data';
+            }
+        }
+
+        function updatePaginationUI() {
+            const start = totalRecords === 0 ? 0 : ((currentPage - 1) * perPage + 1);
+            const end = Math.min(currentPage * perPage, totalRecords);
+
+            document.getElementById('pageInfo').innerText = `Showing ${start} - ${end} of ${totalRecords}`;
+            document.getElementById('dbCount').innerText = `Total: ${totalRecords} records`;
+            document.getElementById('currentPageNum').innerText = currentPage;
+            document.getElementById('totalPagesNum').innerText = totalPages;
+
+            // Update button states
+            document.getElementById('btnFirst').disabled = currentPage === 1;
+            document.getElementById('btnPrev').disabled = currentPage === 1;
+            document.getElementById('btnNext').disabled = currentPage === totalPages || totalPages === 0;
+            document.getElementById('btnLast').disabled = currentPage === totalPages || totalPages === 0;
+        }
+
+        function goToPage(page) {
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            loadDB();
+        }
+
+        function changePageSize() {
+            perPage = parseInt(document.getElementById('pageSizeSelect').value);
+            currentPage = 1; // Reset to page 1 when changing page size
+            loadDB();
+        }
+
+        // ==========================================
+        //  MERGE FILES LOGIC
+        // ==========================================
+        let mergedData = [];
+        let currentSourceFilter = 'All';
+
+        // Back to upload
+        function backToUpload() {
+            document.getElementById('uploadSection').classList.remove('hidden');
+            document.getElementById('mergeResultsCard').classList.add('hidden');
+            document.getElementById('mergeFileInput').value = '';
+            mergedData = [];
+        }
+
+        const mergeDz = document.getElementById('mergeDropZone');
+        const mergeFi = document.getElementById('mergeFileInput');
+        mergeDz.onclick = () => mergeFi.click();
+        mergeDz.ondragover = e => { e.preventDefault(); mergeDz.style.borderColor = '#2563eb'; };
+        mergeDz.ondragleave = () => mergeDz.style.borderColor = '#cbd5e1';
+        mergeDz.ondrop = e => { e.preventDefault(); processMerge(e.dataTransfer.files); };
+        mergeFi.onchange = e => processMerge(e.target.files);
+
+        async function processMerge(files) {
+            if (!files || files.length === 0) return;
+
+            // Hide upload section and results
+            document.getElementById('uploadSection').classList.add('hidden');
+            document.getElementById('mergeResultsCard').classList.add('hidden');
+
+            const fd = new FormData();
+            for (let i = 0; i < files.length; i++) fd.append('files', files[i]);
+
+            try {
+                const res = await fetch('/merge_files', { method: 'POST', body: fd });
+                const json = await res.json();
+
+                if (json.error) {
+                    alert('Error: ' + json.error);
+                    document.getElementById('uploadSection').classList.remove('hidden');
+                    return;
+                }
+
+                mergedData = json.data || [];
+
+                // Update stats
+                document.getElementById('mergeValTotal').innerText = json.stats.total_keywords;
+                document.getElementById('mergeValUnique').innerText = json.stats.unique_keywords;
+                document.getElementById('mergeValDuplicates').innerText = json.stats.duplicates_removed;
+                document.getElementById('mergeValFiles').innerText = json.stats.files_processed;
+                document.getElementById('mergeValSources').innerText = json.stats.unique_sources;
+
+                // Setup source filter tabs with counts
+                const sourceTabs = document.getElementById('sourceFilterTabs');
+
+                // Calculate counts for each source
+                const sourceCounts = {};
+                mergedData.forEach(d => {
+                    sourceCounts[d.source] = (sourceCounts[d.source] || 0) + 1;
+                });
+
+                // All Sources button with total count
+                sourceTabs.innerHTML = `<button class="tab-btn active" onclick="setSourceFilter('All', this)">All Sources (${mergedData.length})</button>`;
+
+                const uniqueSources = [...new Set(mergedData.map(d => d.source))].sort();
+                uniqueSources.forEach(source => {
+                    const btn = document.createElement('button');
+                    btn.className = 'tab-btn';
+                    btn.innerText = `${source} (${sourceCounts[source] || 0})`;
+                    btn.onclick = function() { setSourceFilter(source, this); };
+                    sourceTabs.appendChild(btn);
+                });
+
+                // Reset filter and render
+                currentSourceFilter = 'All';
+                renderMergeTable(mergedData);
+
+                // Show results
+                document.getElementById('mergeResultsCard').classList.remove('hidden');
+            } catch (e) {
+                alert("Error: " + e);
+                document.getElementById('uploadSection').classList.remove('hidden');
+            }
+        }
+
+        function setSourceFilter(source, el) {
+            currentSourceFilter = source;
+            document.querySelectorAll('#sourceFilterTabs .tab-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+
+            const filtered = currentSourceFilter === 'All'
+                ? mergedData
+                : mergedData.filter(d => d.source === currentSourceFilter);
+
+            renderMergeTable(filtered);
+        }
+
+        function renderMergeTable(data) {
+            const tb = document.getElementById('mergeResBody');
+            tb.innerHTML = '';
+
+            if (!data.length) {
+                tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;">No data found</td></tr>';
+                return;
+            }
+
+            // Source color mapping
+            const sourceColors = {
+                'Ai Studio': '#2563eb',
+                'Semrush': '#f97316',
+                'Ahref': '#16a34a',
+                'Google Scrapper': '#dc2626'
+            };
+
+            data.forEach((r, index) => {
+                const sourceColor = sourceColors[r.source] || '#64748b';
+                tb.innerHTML += `<tr>
+                    <td style="color:#94a3b8;">${index + 1}</td>
+                    <td><span class="badge badge-type" style="background: ${sourceColor}20; color: ${sourceColor}; border-color: ${sourceColor}40;">${r.source || '-'}</span></td>
+                    <td><span class="badge badge-type">${r.language || '-'}</span></td>
+                    <td><span class="badge badge-type">${r.country || '-'}</span></td>
+                    <td>${r.keyword}</td>
+                </tr>`;
+            });
+        }
+
+        function downloadMergedCSV() {
+            if (!mergedData.length) {
+                alert("No data to download!");
+                return;
+            }
+
+            // Filter data based on current tab
+            const dataToDownload = currentSourceFilter === 'All'
+                ? mergedData
+                : mergedData.filter(d => d.source === currentSourceFilter);
+
+            if (!dataToDownload.length) {
+                alert("No data to download for current filter!");
+                return;
+            }
+
+            let csv = "source,language,country,keyword\n";
+            csv += dataToDownload.map(d => `${d.source || ''},${d.language || ''},${d.country || ''},${d.keyword}`).join("\n");
+
+            const a = document.createElement('a');
+            a.href = 'data:text/csv;charset=utf-8,' + encodeURI(csv);
+
+            // Generate filename based on current filter
+            let filename = 'Merged_Keywords';
+            if (currentSourceFilter !== 'All') {
+                filename += `_${currentSourceFilter.replace(/\s/g, '_')}`;
+            }
+            filename += '.csv';
+
+            a.download = filename;
+            a.click();
+        }
+    </script>
+</body>
+
+</html>
